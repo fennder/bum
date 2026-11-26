@@ -1,15 +1,17 @@
 import React, { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
-import { 
-  base44, 
-  Business, 
-  Product, 
-  Service, 
-  Review, 
-  BusinessRelationship, 
-  User 
-} from "@/api/base44Client";
+import {
+  firebaseClient,
+  subscribeAuth,
+  Business,
+  Product,
+  Service,
+  Review,
+  BusinessRelationship,
+  User,
+} from "@/api/firebaseClient";
 import { createPageUrl, formatCurrency } from "@/utils";
+import { useSystemSettings } from "@/utils/useSystemSettings";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { 
@@ -30,6 +32,7 @@ import {
 } from "lucide-react";
 
 export default function BusinessDetail() {
+  const settings = useSystemSettings();
   const { id } = useParams<{ id: string }>();
   const [business, setBusiness] = useState<Business | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
@@ -53,6 +56,17 @@ export default function BusinessDetail() {
 
   // Service booking notification state
   const [bookedService, setBookedService] = useState<string | null>(null);
+  const [bookingLoadingId, setBookingLoadingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const unsub = subscribeAuth((currentUser) => {
+      setUser(currentUser);
+      if (currentUser) {
+        setReviewerName(currentUser.full_name);
+      }
+    });
+    return unsub;
+  }, []);
 
   useEffect(() => {
     if (id) {
@@ -61,35 +75,42 @@ export default function BusinessDetail() {
   }, [id]);
 
   const loadBusinessData = async (bizId: string) => {
-    const biz = await base44.businesses.get(bizId);
+    const biz = await firebaseClient.businesses.get(bizId);
     setBusiness(biz);
     if (biz) {
-      const prodList = await base44.products.list(biz.id);
+      const [prodList, servList, revList, allRels] = await Promise.all([
+        firebaseClient.products.list(biz.id),
+        firebaseClient.services.list(biz.id),
+        firebaseClient.reviews.list(biz.id),
+        firebaseClient.relationships.list(),
+      ]);
       setProducts(prodList);
-      const servList = await base44.services.list(biz.id);
       setServices(servList);
-      const revList = await base44.reviews.list(biz.id);
       setReviews(revList);
-      const allRels = await base44.relationships.list();
       setRelationships(
-        allRels.filter((r) => r.source_business_id === biz.id || r.target_business_id === biz.id)
+        allRels.filter(
+          (r) => r.source_business_id === biz.id || r.target_business_id === biz.id
+        )
       );
     }
-    const currentUser = await base44.auth.me();
-    setUser(currentUser);
-    if (currentUser) {
-      setReviewerName(currentUser.full_name);
-    }
   };
+
+  const canManageBusiness = Boolean(
+    user && business && (user.role === "admin" || user.id === business.owner_id)
+  );
 
   const handleAddReview = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!business || !newComment.trim()) return;
+    if (!user) {
+      firebaseClient.auth.redirectToLogin();
+      return;
+    }
 
-    await base44.reviews.create({
+    await firebaseClient.reviews.create({
       business_id: business.id,
       business_name: business.name,
-      user_name: reviewerName || "Cliente Verificado",
+      user_name: reviewerName || user.full_name || "Cliente Verificado",
       rating: newRating,
       comment: newComment,
     });
@@ -105,8 +126,12 @@ export default function BusinessDetail() {
   const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!business || !newProdName.trim()) return;
+    if (!user) {
+      firebaseClient.auth.redirectToLogin();
+      return;
+    }
 
-    await base44.products.create({
+    await firebaseClient.products.create({
       business_id: business.id,
       business_name: business.name,
       name: newProdName,
@@ -121,6 +146,31 @@ export default function BusinessDetail() {
     setNewProdDesc("");
     setIsAddProductOpen(false);
     loadBusinessData(business.id);
+  };
+
+  const handleBookService = async (srv: Service) => {
+    if (!business) return;
+    if (!user) {
+      firebaseClient.auth.redirectToLogin();
+      return;
+    }
+    setBookingLoadingId(srv.id);
+    try {
+      const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+      await firebaseClient.bookings.create({
+        service_id: srv.id,
+        service_name: srv.name,
+        business_id: business.id,
+        business_name: business.name,
+        business_owner_id: business.owner_id,
+        client_name: user.full_name,
+        client_phone: business.whatsapp || business.phone || "(11) 99999-0000",
+        booking_date: tomorrow,
+      });
+      setBookedService(srv.name);
+    } finally {
+      setBookingLoadingId(null);
+    }
   };
 
   if (!business) {
@@ -255,7 +305,9 @@ export default function BusinessDetail() {
             { id: "products", label: `Produtos (${products.length})` },
             { id: "services", label: `Serviços (${services.length})` },
             { id: "reviews", label: `Avaliações (${reviews.length})` },
-            { id: "relationships", label: `Parcerias B2B (${relationships.length})` },
+            ...(settings.enable_b2b_relationships || user?.role === "admin"
+              ? [{ id: "relationships", label: `Parcerias B2B (${relationships.length})` }]
+              : []),
           ].map((tab) => (
             <button
               key={tab.id}
@@ -345,9 +397,11 @@ export default function BusinessDetail() {
               <h2 className="text-lg font-bold text-slate-900">Catálogo de Produtos</h2>
               <p className="text-xs text-slate-500">Itens disponíveis para pronta entrega ou encomenda</p>
             </div>
-            <Button size="sm" onClick={() => setIsAddProductOpen(true)} className="text-xs gap-1">
-              <Plus className="w-3.5 h-3.5" /> Adicionar Produto
-            </Button>
+            {canManageBusiness && (
+              <Button size="sm" onClick={() => setIsAddProductOpen(true)} className="text-xs gap-1">
+                <Plus className="w-3.5 h-3.5" /> Adicionar Produto
+              </Button>
+            )}
           </div>
 
           {products.length === 0 ? (
@@ -454,14 +508,21 @@ export default function BusinessDetail() {
                     <p className="text-[11px] text-slate-400 mt-1">Duração média: {srv.duration}</p>
                   </div>
                   <div className="pt-2 border-t border-slate-100 flex items-center justify-end">
-                    <Button
-                      size="sm"
-                      variant="default"
-                      className="text-xs"
-                      onClick={() => setBookedService(srv.name)}
-                    >
-                      Solicitar Agendamento
-                    </Button>
+                    {settings.enable_service_bookings ? (
+                      <Button
+                        size="sm"
+                        variant="default"
+                        className="text-xs"
+                        disabled={bookingLoadingId === srv.id}
+                        onClick={() => handleBookService(srv)}
+                      >
+                        {bookingLoadingId === srv.id ? "Agendando..." : "Solicitar Agendamento"}
+                      </Button>
+                    ) : (
+                      <span className="text-[11px] text-slate-500 font-medium">
+                        Agendamento online desativado pelo administrador
+                      </span>
+                    )}
                   </div>
                 </div>
               ))}

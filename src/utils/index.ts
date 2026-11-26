@@ -24,6 +24,8 @@ export function createPageUrl(pageName: string, params?: Record<string, any>): s
       return "/admin/relationships";
     case "UserManagement":
       return "/admin/users";
+    case "SystemSettings":
+      return "/admin/settings";
     default:
       return "/";
   }

@@ -16,7 +16,8 @@ O sistema foi desenhado com foco em usabilidade e performance, priorizando o con
 
 ### 1. 📊 Painel Principal (Dashboard)
 - **Barra de Procura Inteligente**: Pesquisa abrangente por palavras-chave, produtos ou especialidades.
-- **Geolocalização Ativa**: Indicador de bairro e proximidade imediata (ex: Pinheiros, Vila Madalena, Jardins).
+- **Geolocalização Ativa em Tempo Real**: Captura real da posição do usuário via API `navigator.geolocation` do navegador, com identificação reversa de bairro/cidade e cálculo instantâneo da distância em km (Fórmula de Haversine).
+- **Ordenação por Proximidade**: Opção para ordenar os estabelecimentos pelos mais próximos da sua localização real.
 - **Métricas do Ecossistema**: Total de comércios verificados, média de satisfação geral e contadores em tempo real.
 - **Categorias Rápidas**: Acesso direto a segmentos como *Alimentação & Café*, *Tecnologia*, *Flores*, *Serviços Automotivos*, *Saúde & Bem-estar*.
 - **Negócios em Destaque**: Vitrine com os estabelecimentos mais bem avaliados da região.
@@ -29,7 +30,7 @@ O sistema foi desenhado com foco em usabilidade e performance, priorizando o con
   - Filtro exclusivo para **Negócios Verificados** pela moderação.
   - Indicadores de faixa de preço (`$`, `$$`, `$$$`).
 - **Comunicação Imediata**: Botões de ação rápida com links para WhatsApp, ligação telefônica e website oficial.
-- **Cadastro Ágil**: Modal para inclusão de novos estabelecimentos comerciais com coordenadas geográficas.
+- **Cadastro Ágil com Busca por CEP**: Modal para inclusão de novos estabelecimentos comerciais com localização automática do endereço (logradouro, bairro, cidade/UF) via CEP (ViaCEP/BrasilAPI) e geocodificação.
 
 ### 3. 🗺️ Mapa Interativo de Proximidade (Map)
 - **Visualizador Vetorial Dinâmico**: Mapa estilizado com avenidas principais, referências urbanas e representação do Rio Pinheiros.
@@ -70,14 +71,13 @@ O sistema foi desenhado com foco em usabilidade e performance, priorizando o con
 
 ---
 
-## 👥 Perfis de Acesso & Demonstração
+## 👥 Autenticação & Perfis de Acesso
 
-Para facilitar a exploração de todas as rotas e permissões, o sistema conta com um **Alternador de Perfis** acessível no rodapé da Sidebar ou no cabeçalho superior:
+A aplicação utiliza **Firebase Authentication (Login com Google)** e controle de papéis persistido no **Cloud Firestore**:
 
-1. **Carlos Eduardo Menezes (Administrador Geral)**: Acesso total a todas as seções públicas e menus administrativos restritos.
-2. **Mariana Costa (Dona de Negócio - Café Aromas da Vila)**: Perfil focado na gestão comercial e catálogo de produtos.
-3. **Lucas Fernandes Silva (Cliente / Explorador)**: Perfil focado em navegação, busca no mapa, agendamentos e avaliações.
-4. **Visitante Desconectado**: Modo público de navegação.
+1. **Administrador Geral**: Acesso total a todas as seções públicas, moderação de negócios, rede de parcerias B2B e gerenciamento de papéis de usuários.
+2. **Dono de Negócio**: Cadastro e edição dos próprios estabelecimentos, catálogo de produtos e serviços.
+3. **Cliente / Visitante**: Navegação no catálogo e mapa, envio de avaliações, curtidas úteis e solicitação de agendamentos de serviços.
 
 ---
 
@@ -88,7 +88,7 @@ Para facilitar a exploração de todas as rotas e permissões, o sistema conta c
 - **Roteamento**: [React Router DOM v7](https://reactrouter.com/)
 - **Estilização**: [Tailwind CSS v4](https://tailwindcss.com/) com fontes Google (*Plus Jakarta Sans*)
 - **Ícones**: [Lucide React](https://lucide.dev/)
-- **Camada de Dados & API**: Cliente `base44Client` com armazenamento persistente em `localStorage`, permitindo operações de CRUD completas no navegador sem necessidade de banco de dados externo para testes.
+- **Persistência & Autenticação**: **Firebase Firestore** + **Firebase Auth (Google Sign-In)** com regras de segurança validadas em `firestore.rules` e esquema tipado em `firebase-blueprint.json`.
 
 ---
 
@@ -97,7 +97,7 @@ Para facilitar a exploração de todas as rotas e permissões, o sistema conta c
 ```
 ├── src/
 │   ├── api/
-│   │   └── base44Client.ts       # Simulação de API, dados iniciais e persistência
+│   │   └── firebaseClient.ts     # Camada de acesso ao Firestore, Google Auth e seed inicial
 │   ├── components/
 │   │   ├── ui/
 │   │   │   ├── badge.tsx         # Componente de tags/selos

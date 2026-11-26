@@ -1,0 +1,730 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated user profile and platform role permissions.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "full_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "business_owner", "user"]
+        },
+        "profile_photo_url": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "can_manage_relationships": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "full_name", "email", "role", "can_manage_relationships", "createdAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Trusted admin identity registry.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "grantedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    },
+    "Business": {
+      "title": "Business",
+      "description": "Local business listing with location, contact, and status.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "cep": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "neighborhood": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "rating": {
+          "type": "number"
+        },
+        "reviews_count": {
+          "type": "number"
+        },
+        "price_level": {
+          "type": "string",
+          "enum": ["$", "$$", "$$$"]
+        },
+        "is_verified": {
+          "type": "boolean"
+        },
+        "is_open": {
+          "type": "boolean"
+        },
+        "hours": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "whatsapp": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "website": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "image_url": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "coordinates": {
+          "type": "object",
+          "description": "Geographic coordinates object with lat and lng numbers."
+        },
+        "owner_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "pending", "suspended"]
+        },
+        "tags": {
+          "type": "array",
+          "description": "List of up to 10 category/feature tags."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "description",
+        "address",
+        "neighborhood",
+        "city",
+        "rating",
+        "reviews_count",
+        "price_level",
+        "is_verified",
+        "is_open",
+        "hours",
+        "phone",
+        "whatsapp",
+        "website",
+        "image_url",
+        "coordinates",
+        "owner_id",
+        "status",
+        "tags",
+        "createdAt"
+      ]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Product offered by a local business.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "business_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "business_name": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "owner_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "price": {
+          "type": "number"
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "image_url": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "in_stock": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "business_id",
+        "business_name",
+        "owner_id",
+        "name",
+        "description",
+        "price",
+        "category",
+        "in_stock",
+        "createdAt"
+      ]
+    },
+    "Service": {
+      "title": "Service",
+      "description": "Service offered by a local business.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "business_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "business_name": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "owner_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "price": {
+          "type": "number"
+        },
+        "duration": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "is_available": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "business_id",
+        "business_name",
+        "owner_id",
+        "name",
+        "description",
+        "price",
+        "duration",
+        "category",
+        "is_available",
+        "createdAt"
+      ]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Customer review and rating for a business.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "business_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "business_name": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "user_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "user_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "user_avatar": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "rating": {
+          "type": "number"
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "likes": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published", "hidden"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "business_id",
+        "business_name",
+        "user_id",
+        "user_name",
+        "rating",
+        "comment",
+        "created_at",
+        "likes",
+        "status",
+        "createdAt"
+      ]
+    },
+    "ReviewLike": {
+      "title": "ReviewLike",
+      "description": "Helpful vote by a user on a review.",
+      "type": "object",
+      "properties": {
+        "user_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["user_id", "createdAt"]
+    },
+    "BusinessRelationship": {
+      "title": "BusinessRelationship",
+      "description": "B2B partnership or supplier relationship between two businesses.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "source_business_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "source_business_name": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "target_business_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "target_business_name": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "relationship_type": {
+          "type": "string",
+          "enum": ["Fornecedor", "Parceiro Comercial", "Afiliado", "Prestador de Serviço", "Ponto de Retirada"]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "created_by": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "inactive"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "source_business_id",
+        "source_business_name",
+        "target_business_id",
+        "target_business_name",
+        "relationship_type",
+        "description",
+        "created_by",
+        "created_at",
+        "status",
+        "createdAt"
+      ]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Customer service booking request with private client contact details.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "service_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "service_name": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "business_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "business_name": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "business_owner_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "user_id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "client_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "client_phone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "booking_date": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "service_id",
+        "service_name",
+        "business_id",
+        "business_name",
+        "business_owner_id",
+        "user_id",
+        "client_name",
+        "client_phone",
+        "booking_date",
+        "status",
+        "createdAt"
+      ]
+    },
+    "SystemSettings": {
+      "title": "SystemSettings",
+      "description": "Global platform configuration and parameterization settings managed by administrators.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "platform_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "platform_tagline": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "support_email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "support_whatsapp": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "maintenance_mode": {
+          "type": "boolean"
+        },
+        "default_city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "default_lat": {
+          "type": "number"
+        },
+        "default_lng": {
+          "type": "number"
+        },
+        "default_search_radius_km": {
+          "type": "number"
+        },
+        "max_search_radius_km": {
+          "type": "number"
+        },
+        "default_map_zoom": {
+          "type": "number"
+        },
+        "auto_capture_gps": {
+          "type": "boolean"
+        },
+        "enable_cep_lookup": {
+          "type": "boolean"
+        },
+        "business_categories": {
+          "type": "array",
+          "description": "List of up to 25 active business categories."
+        },
+        "default_business_status": {
+          "type": "string",
+          "enum": ["active", "pending"]
+        },
+        "allow_public_business_registration": {
+          "type": "boolean"
+        },
+        "require_login_for_reviews": {
+          "type": "boolean"
+        },
+        "enable_b2b_relationships": {
+          "type": "boolean"
+        },
+        "enable_service_bookings": {
+          "type": "boolean"
+        },
+        "base_font_size": {
+          "type": "string",
+          "enum": ["normal", "large", "extra_large"]
+        },
+        "primary_color": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "accent_color": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "updated_by": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "platform_name",
+        "platform_tagline",
+        "support_email",
+        "support_whatsapp",
+        "maintenance_mode",
+        "default_city",
+        "default_lat",
+        "default_lng",
+        "default_search_radius_km",
+        "max_search_radius_km",
+        "default_map_zoom",
+        "auto_capture_gps",
+        "enable_cep_lookup",
+        "business_categories",
+        "default_business_status",
+        "allow_public_business_registration",
+        "require_login_for_reviews",
+        "enable_b2b_relationships",
+        "enable_service_bookings",
+        "base_font_size",
+        "primary_color",
+        "accent_color",
+        "updated_by",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profiles and role permissions (PII restricted to owner and admin)."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Trusted administrator UID registry."
+    },
+    "/businesses/{businessId}": {
+      "schema": { "$ref": "#/entities/Business" },
+      "description": "Local business directory documents."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Products linked to businesses."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/Service" },
+      "description": "Services linked to businesses."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Customer reviews for businesses."
+    },
+    "/reviews/{reviewId}/likes/{userId}": {
+      "schema": { "$ref": "#/entities/ReviewLike" },
+      "description": "User helpfulness votes per review."
+    },
+    "/relationships/{relationshipId}": {
+      "schema": { "$ref": "#/entities/BusinessRelationship" },
+      "description": "B2B partnerships between businesses."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Private service booking requests."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SystemSettings" },
+      "description": "System-wide platform configuration document (/settings/system)."
+    }
+  }
+}

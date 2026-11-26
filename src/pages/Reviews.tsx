@@ -1,18 +1,15 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { base44, Review, Business, User } from "@/api/base44Client";
+import { firebaseClient, subscribeAuth, Review, Business, User } from "@/api/firebaseClient";
 import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { 
-  Star, 
-  MessageSquare, 
-  ThumbsUp, 
-  Plus, 
-  Building2, 
-  Filter,
+import {
+  Star,
+  ThumbsUp,
+  Plus,
+  Building2,
   CheckCircle,
-  X
+  X,
 } from "lucide-react";
 
 export default function Reviews() {
@@ -28,36 +25,67 @@ export default function Reviews() {
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [likedReviews, setLikedReviews] = useState<Record<string, boolean>>({});
+  const [likingId, setLikingId] = useState<string | null>(null);
 
   useEffect(() => {
+    const unsub = subscribeAuth((u) => {
+      setUser(u);
+      if (u) {
+        setAuthorName(u.full_name);
+      }
+    });
     loadData();
+    return unsub;
   }, []);
 
   const loadData = async () => {
-    const rList = await base44.reviews.list();
+    const [rList, bList] = await Promise.all([
+      firebaseClient.reviews.list(),
+      firebaseClient.businesses.list(),
+    ]);
     setReviews(rList);
-    const bList = await base44.businesses.list();
     setBusinesses(bList);
     if (bList.length > 0 && !selectedBizId) {
       setSelectedBizId(bList[0].id);
     }
-    const currentUser = await base44.auth.me();
-    setUser(currentUser);
-    if (currentUser) {
-      setAuthorName(currentUser.full_name);
+    const likedMap = await firebaseClient.reviews.getUserLikedMap(
+      rList.map((r) => r.id)
+    );
+    setLikedReviews(likedMap);
+  };
+
+  useEffect(() => {
+    if (user && reviews.length > 0) {
+      firebaseClient.reviews
+        .getUserLikedMap(reviews.map((r) => r.id))
+        .then(setLikedReviews);
+    } else if (!user) {
+      setLikedReviews({});
     }
+  }, [user]);
+
+  const handleOpenModal = () => {
+    if (!user) {
+      firebaseClient.auth.redirectToLogin();
+      return;
+    }
+    setIsModalOpen(true);
   };
 
   const handleCreateReview = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!comment.trim() || !selectedBizId) return;
+    if (!user) {
+      firebaseClient.auth.redirectToLogin();
+      return;
+    }
 
     const targetBiz = businesses.find((b) => b.id === selectedBizId);
 
-    const created = await base44.reviews.create({
+    const created = await firebaseClient.reviews.create({
       business_id: selectedBizId,
       business_name: targetBiz ? targetBiz.name : "Negócio Local",
-      user_name: authorName || "Cliente",
+      user_name: authorName || user.full_name || "Cliente",
       rating,
       comment,
     });
@@ -67,11 +95,30 @@ export default function Reviews() {
     setComment("");
   };
 
-  const handleToggleLike = (reviewId: string) => {
-    setLikedReviews((prev) => ({
-      ...prev,
-      [reviewId]: !prev[reviewId],
-    }));
+  const handleToggleLike = async (reviewId: string) => {
+    if (!user) {
+      firebaseClient.auth.redirectToLogin();
+      return;
+    }
+    if (likingId === reviewId) return;
+    setLikingId(reviewId);
+
+    try {
+      const { liked, likesDelta } = await firebaseClient.reviews.toggleLike(reviewId);
+      setLikedReviews((prev) => ({
+        ...prev,
+        [reviewId]: liked,
+      }));
+      setReviews((prev) =>
+        prev.map((r) =>
+          r.id === reviewId
+            ? { ...r, likes: Math.max(0, r.likes + likesDelta) }
+            : r
+        )
+      );
+    } finally {
+      setLikingId(null);
+    }
   };
 
   const filtered = reviews.filter((r) => {
@@ -92,7 +139,10 @@ export default function Reviews() {
           </p>
         </div>
 
-        <Button onClick={() => setIsModalOpen(true)} className="gap-1.5 self-start sm:self-auto">
+        <Button
+          onClick={handleOpenModal}
+          className="gap-1.5 self-start sm:self-auto"
+        >
           <Plus className="w-4 h-4" />
           Avaliar um Estabelecimento
         </Button>
@@ -103,7 +153,9 @@ export default function Reviews() {
         <button
           onClick={() => setStarFilter("all")}
           className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
-            starFilter === "all" ? "bg-blue-900 text-white" : "bg-white text-slate-700 border border-slate-200"
+            starFilter === "all"
+              ? "bg-blue-900 text-white"
+              : "bg-white text-slate-700 border border-slate-200"
           }`}
         >
           Todas as Avaliações ({reviews.length})
@@ -113,7 +165,9 @@ export default function Reviews() {
             key={star}
             onClick={() => setStarFilter(star)}
             className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer flex items-center gap-1 ${
-              starFilter === star ? "bg-blue-900 text-white" : "bg-white text-slate-700 border border-slate-200"
+              starFilter === star
+                ? "bg-blue-900 text-white"
+                : "bg-white text-slate-700 border border-slate-200"
             }`}
           >
             <span>{star} Estrelas</span>
@@ -126,7 +180,6 @@ export default function Reviews() {
       <div className="space-y-4">
         {filtered.map((rev) => {
           const isLiked = likedReviews[rev.id];
-          const displayLikes = rev.likes + (isLiked ? 1 : 0);
 
           return (
             <div
@@ -136,8 +189,12 @@ export default function Reviews() {
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm text-slate-900">{rev.user_name}</span>
-                    <span className="text-[10px] text-slate-400">· {rev.created_at}</span>
+                    <span className="font-bold text-sm text-slate-900">
+                      {rev.user_name}
+                    </span>
+                    <span className="text-[10px] text-slate-400">
+                      · {rev.created_at}
+                    </span>
                   </div>
 
                   <Link
@@ -154,7 +211,9 @@ export default function Reviews() {
                     <Star
                       key={i}
                       className={`w-4 h-4 ${
-                        i < rev.rating ? "fill-amber-400 text-amber-400" : "text-slate-200"
+                        i < rev.rating
+                          ? "fill-amber-400 text-amber-400"
+                          : "text-slate-200"
                       }`}
                     />
                   ))}
@@ -168,15 +227,16 @@ export default function Reviews() {
               <div className="flex items-center justify-between pt-1 text-xs text-slate-500">
                 <button
                   type="button"
+                  disabled={likingId === rev.id}
                   onClick={() => handleToggleLike(rev.id)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors cursor-pointer disabled:opacity-60 ${
                     isLiked
                       ? "bg-blue-50 text-blue-700 font-semibold"
                       : "text-slate-500 hover:bg-slate-100"
                   }`}
                 >
                   <ThumbsUp className="w-3.5 h-3.5" />
-                  <span>Útil ({displayLikes})</span>
+                  <span>Útil ({rev.likes})</span>
                 </button>
 
                 <span className="text-[11px] text-emerald-700 flex items-center gap-1">
@@ -193,15 +253,22 @@ export default function Reviews() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
           <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-slate-900">Deixar Avaliação</h3>
-              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600 p-1">
+              <h3 className="text-lg font-bold text-slate-900">
+                Deixar Avaliação
+              </h3>
+              <button
+                onClick={() => setIsModalOpen(false)}
+                className="text-slate-400 hover:text-slate-600 p-1"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleCreateReview} className="space-y-4 text-xs">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Estabelecimento</label>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Estabelecimento
+                </label>
                 <select
                   value={selectedBizId}
                   onChange={(e) => setSelectedBizId(e.target.value)}
@@ -216,7 +283,9 @@ export default function Reviews() {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Seu Nome</label>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Seu Nome
+                </label>
                 <input
                   type="text"
                   required
@@ -227,7 +296,9 @@ export default function Reviews() {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Nota (1 a 5 estrelas)</label>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Nota (1 a 5 estrelas)
+                </label>
                 <div className="flex items-center gap-2 pt-1">
                   {[1, 2, 3, 4, 5].map((s) => (
                     <button
@@ -238,17 +309,23 @@ export default function Reviews() {
                     >
                       <Star
                         className={`w-6 h-6 ${
-                          s <= rating ? "fill-amber-400 text-amber-400" : "text-slate-300"
+                          s <= rating
+                            ? "fill-amber-400 text-amber-400"
+                            : "text-slate-300"
                         }`}
                       />
                     </button>
                   ))}
-                  <span className="font-semibold text-slate-800 ml-2">{rating} de 5</span>
+                  <span className="font-semibold text-slate-800 ml-2">
+                    {rating} de 5
+                  </span>
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Seu Comentário</label>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Seu Comentário
+                </label>
                 <textarea
                   rows={3}
                   required
@@ -260,7 +337,12 @@ export default function Reviews() {
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
-                <Button type="button" variant="outline" size="sm" onClick={() => setIsModalOpen(false)}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsModalOpen(false)}
+                >
                   Cancelar
                 </Button>
                 <Button type="submit" size="sm">

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { base44, Business } from "@/api/base44Client";
+import { firebaseClient, Business } from "@/api/firebaseClient";
 import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -21,28 +21,32 @@ export default function AdminBusinesses() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingBiz, setEditingBiz] = useState<Business | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
     loadBusinesses();
   }, []);
 
   const loadBusinesses = async () => {
-    const list = await base44.businesses.list();
+    const list = await firebaseClient.businesses.list();
     setBusinesses(list);
   };
 
   const handleToggleVerified = async (b: Business) => {
-    const updated = await base44.businesses.update(b.id, {
+    const updated = await firebaseClient.businesses.update(b.id, {
       is_verified: !b.is_verified,
     });
     setBusinesses(businesses.map((item) => (item.id === b.id ? updated : item)));
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Tem certeza que deseja excluir este estabelecimento?")) {
-      await base44.businesses.delete(id);
-      setBusinesses(businesses.filter((b) => b.id !== id));
+    if (confirmDeleteId !== id) {
+      setConfirmDeleteId(id);
+      return;
     }
+    await firebaseClient.businesses.delete(id);
+    setBusinesses(businesses.filter((b) => b.id !== id));
+    setConfirmDeleteId(null);
   };
 
   const filtered = businesses.filter(
@@ -163,13 +167,30 @@ export default function AdminBusinesses() {
                       >
                         <Edit className="w-4 h-4" />
                       </button>
-                      <button
-                        onClick={() => handleDelete(b.id)}
-                        className="p-1.5 rounded-lg text-slate-600 hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
-                        title="Excluir"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {confirmDeleteId === b.id ? (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => handleDelete(b.id)}
+                            className="px-2 py-1 rounded-md bg-red-600 text-white text-[11px] font-semibold hover:bg-red-700 cursor-pointer"
+                          >
+                            Confirmar
+                          </button>
+                          <button
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-2 py-1 rounded-md bg-slate-100 text-slate-600 text-[11px] font-medium hover:bg-slate-200 cursor-pointer"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => handleDelete(b.id)}
+                          className="p-1.5 rounded-lg text-slate-600 hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+                          title="Excluir"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
